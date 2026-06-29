@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BL名句猜書名</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #fdf6f9;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .container {
+    width: 100%;
+    max-width: 600px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 500;
+    color: #2c2c2a;
+    margin-bottom: 0.25rem;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 2rem;
+  }
+  #progress-bar-wrap {
+    width: 100%; height: 6px;
+    background: #e8e0e4;
+    border-radius: 99px;
+    margin-bottom: 1rem;
+  }
+  #progress-bar {
+    height: 100%;
+    background: #d4537e;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  #level-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 1.25rem;
+  }
+  #quote-box {
+    background: #fff;
+    border: 1px solid #f0e6ec;
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.25rem;
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #quote-text {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.9;
+    color: #2c2c2a;
+    text-align: center;
+    border-left: 3px solid #d4537e;
+    padding-left: 1rem;
+  }
+  #hint-area {
+    font-size: 13px;
+    color: #888;
+    text-align: center;
+    margin-bottom: 0.75rem;
+    min-height: 20px;
+  }
+  #hint-area span { color: #d4537e; font-weight: 500; }
+  #tries-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: background 0.2s;
+  }
+  .dot.used { background: #f0997b; }
+  #input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 0.75rem;
+  }
+  #answer-input {
+    flex: 1;
+    height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
+    border: 1px solid #ddd;
+    padding: 0 14px;
+    color: #2c2c2a;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #answer-input:focus { border-color: #d4537e; }
+  #submit-btn {
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 8px;
+    background: #d4537e;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  #submit-btn:hover { opacity: 0.88; }
+  #submit-btn:disabled { opacity: 0.5; cursor: default; }
+  #feedback {
+    text-align: center;
+    font-size: 14px;
+    min-height: 24px;
+    font-weight: 500;
+    padding: 6px 0;
+  }
+  .feedback-correct { color: #1d9e75; }
+  .feedback-wrong { color: #e24b4a; }
+  #hint-btn {
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+    background: none;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #666;
+    transition: background 0.15s;
+  }
+  #hint-btn:hover { background: #f9f0f5; }
+  #hint-btn:disabled { opacity: 0.4; cursor: default; }
+  #end-screen {
+    display: none;
+    text-align: center;
+    padding: 2rem 1rem;
+  }
+  #end-screen .star {
+    font-size: 40px;
+    letter-spacing: 4px;
+    margin-bottom: 1rem;
+    display: block;
+  }
+  #end-screen h2 {
+    font-size: 24px;
+    font-weight: 500;
+    color: #2c2c2a;
+    margin-bottom: 0.5rem;
+  }
+  #end-screen p {
+    font-size: 15px;
+    color: #666;
+    margin-bottom: 1.5rem;
+    line-height: 1.7;
+  }
+  #restart-btn {
+    background: #d4537e;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 28px;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  #restart-btn:hover { opacity: 0.88; }
+  .wrong-anim { animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-6px)}
+    75%{transform:translateX(6px)}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📚 BL名句猜書名</h1>
+  <p class="subtitle">看到句子，猜猜出自哪本書？</p>
+
+  <div id="game">
+    <div id="level-label">
+      <span id="level-text">第 1 關 / 共 12 關</span>
+      <span id="score-text">答對：0 題</span>
+    </div>
+    <div id="progress-bar-wrap">
+      <div id="progress-bar" style="width:8%"></div>
+    </div>
+    <div id="quote-box">
+      <p id="quote-text"></p>
+    </div>
+    <div id="hint-area"></div>
+    <div id="tries-dots"></div>
+    <div id="input-row">
+      <input id="answer-input" type="text" placeholder="輸入書名，例如：魔道祖師" autocomplete="off" />
+      <button id="submit-btn">送出</button>
+    </div>
+    <div id="feedback"></div>
+    <button id="hint-btn">💡 提示（僅限 1 次）</button>
+  </div>
+
+  <div id="end-screen">
+    <span class="star" id="stars-row"></span>
+    <h2 id="end-title"></h2>
+    <p id="end-msg"></p>
+    <button id="restart-btn">再玩一次</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    quote: "世界灿烂盛大，欢迎回家。",
+    answer: "全球高考",
+    hint: "作者木蘇里，考試系統世界觀",
+    aliases: ["全球高考"]
+  },
+  {
+    quote: "有些东西，隔着云雾瞧，美得活色生香；但你贴近了再瞧，就是一堆白骨。",
+    answer: "将进酒",
+    hint: "作者唐酒卿，古風權謀耽美",
+    aliases: ["将进酒","將進酒"]
+  },
+  {
+    quote: "棋盘不在谁的手中，而在山河里。自以为在执棋的人，只不过是比别人晚些进来而已。",
+    answer: "将进酒",
+    hint: "作者唐酒卿，古風權謀耽美",
+    aliases: ["将进酒","將進酒"]
+  },
+  {
+    quote: "生前哪管身后事，浪得几日是几日。",
+    answer: "魔道祖师",
+    hint: "作者墨香銅臭，修仙世界五大家族",
+    aliases: ["魔道祖师","魔道祖師"]
+  },
+  {
+    quote: "身在无间，心在桃源。",
+    answer: "天官赐福",
+    hint: "作者墨香銅臭，仙樂太子三度飛升",
+    aliases: ["天官赐福","天官賜福"]
+  },
+  {
+    quote: "对我来说，风光无限的是你，跌落尘埃的也是你，重点是你，而不是怎样的你。",
+    answer: "天官赐福",
+    hint: "作者墨香銅臭，仙樂太子三度飛升",
+    aliases: ["天官赐福","天官賜福"]
+  },
+  {
+    quote: "做英雄，不必做烈士。我要事实真相，我要公理正义。世上有钱权利益，我有热血难凉。",
+    answer: "唇枪",
+    hint: "作者金十四釵，電視台媒體行業故事",
+    aliases: ["唇枪","唇槍"]
+  },
+  {
+    quote: "凡事同我有关的事，你从未隔岸观火。",
+    answer: "FOG迷雾之中",
+    hint: "作者漫漫何其多，電競題材",
+    aliases: ["FOG迷雾之中","FOG迷霧之中","fog迷雾之中","迷雾之中","迷霧之中","FOG","fog"]
+  },
+  {
+    quote: "暗恋就是走一条不能出声、不能回头的黄泉路。",
+    answer: "奇洛李维斯回信",
+    hint: "作者清明谷雨",
+    aliases: ["奇洛李维斯回信","奇洛李維斯回信","奇洛李维斯的回信","奇洛李維斯的回信"]
+  },
+  {
+    quote: "我站在万家灯火前，吻了我的人间。",
+    answer: "判官",
+    hint: "作者木蘇里，判官一脈傳承千年故事",
+    aliases: ["判官"]
+  },
+  {
+    quote: "有人负重三十年，有人雀入樊笼，有人在黑暗中茕茕踽踽，走了很久很久。好在世间总有星辰开道，所以荆天棘地，也不枉此行。",
+    answer: "一级律师",
+    hint: "作者木蘇里，星際背景法庭故事",
+    aliases: ["一级律师","一級律師"]
+  },
+  {
+    quote: "费尔别克里终年大雪，冰川静寂。他从天而降，如热带风过境，猛烈强劲，势不可挡，万年冰雪都要被他消融。",
+    answer: "小潭山没有天文台",
+    hint: "作者清明谷雨，《奇洛李維斯回信》副CP的故事",
+    aliases: ["小潭山没有天文台","小潭山沒有天文台","小潭山"]
+  }
+];
+
+let current = 0, score = 0, triesLeft = 2, hintUsed = false, answered = false;
+const questionOrder = [...QUESTIONS];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+shuffle(questionOrder);
+
+const quoteText = document.getElementById('quote-text');
+const hintArea = document.getElementById('hint-area');
+const input = document.getElementById('answer-input');
+const submitBtn = document.getElementById('submit-btn');
+const feedback = document.getElementById('feedback');
+const hintBtn = document.getElementById('hint-btn');
+const levelText = document.getElementById('level-text');
+const scoreText = document.getElementById('score-text');
+const progressBar = document.getElementById('progress-bar');
+const triesDots = document.getElementById('tries-dots');
+const gameDiv = document.getElementById('game');
+const endScreen = document.getElementById('end-screen');
+
+function renderDots() {
+  triesDots.innerHTML = '';
+  for (let i = 0; i < 2; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i >= triesLeft ? ' used' : '');
+    triesDots.appendChild(d);
+  }
+}
+
+function loadQuestion() {
+  answered = false;
+  triesLeft = 2;
+  hintUsed = false;
+  feedback.textContent = '';
+  feedback.className = '';
+  hintArea.textContent = '';
+  input.value = '';
+  input.disabled = false;
+  submitBtn.disabled = false;
+  hintBtn.style.display = 'block';
+  hintBtn.textContent = '💡 提示（僅限 1 次）';
+  hintBtn.disabled = false;
+
+  const q = questionOrder[current];
+  quoteText.textContent = '「' + q.quote + '」';
+  levelText.textContent = '第 ' + (current + 1) + ' 關 / 共 ' + questionOrder.length + ' 關';
+  scoreText.textContent = '答對：' + score + ' 題';
+  progressBar.style.width = (current / questionOrder.length * 100) + '%';
+  renderDots();
+}
+
+function normalize(s) {
+  return s.trim().replace(/\s/g,'').toLowerCase().replace(/[《》「」【】\[\]]/g,'');
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const val = input.value;
+  if (!val.trim()) return;
+  const q = questionOrder[current];
+  const norm = normalize(val);
+  const correct = q.aliases.some(a => normalize(a) === norm);
+
+  if (correct) {
+    answered = true;
+    score++;
+    feedback.textContent = '✓ 答對了！';
+    feedback.className = 'feedback-correct';
+    input.disabled = true;
+    submitBtn.disabled = true;
+    scoreText.textContent = '答對：' + score + ' 題';
+    renderDots();
+    setTimeout(nextQuestion, 1200);
+  } else {
+    triesLeft--;
+    renderDots();
+    input.classList.add('wrong-anim');
+    setTimeout(() => input.classList.remove('wrong-anim'), 350);
+    if (triesLeft <= 0) {
+      answered = true;
+      feedback.textContent = '✗ 答案是《' + q.answer + '》';
+      feedback.className = 'feedback-wrong';
+      input.disabled = true;
+      submitBtn.disabled = true;
+      setTimeout(nextQuestion, 1800);
+    } else {
+      feedback.textContent = '再試一次！還有一次機會。';
+      feedback.className = 'feedback-wrong';
+    }
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questionOrder.length) showEnd();
+  else loadQuestion();
+}
+
+function showEnd() {
+  gameDiv.style.display = 'none';
+  endScreen.style.display = 'block';
+  const pct = score / questionOrder.length;
+  let stars, title, msg;
+  if (pct >= 0.9) {
+    stars = '⭐⭐⭐';
+    title = '原耽資深書蟲！';
+    msg = '滿分' + questionOrder.length + '題答對了' + score + '題，你就是那個讀遍BL書海的人！';
+  } else if (pct >= 0.6) {
+    stars = '⭐⭐';
+    title = '不錯的耽美愛好者！';
+    msg = '共' + questionOrder.length + '題，你答對了' + score + '題，多刷幾本就能三星了！';
+  } else {
+    stars = '⭐';
+    title = '書單還需要補充～';
+    msg = '共' + questionOrder.length + '題，你答對了' + score + '題，不如把這些書加到書單？';
+  }
+  document.getElementById('stars-row').textContent = stars;
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-msg').textContent = msg;
+}
+
+submitBtn.addEventListener('click', checkAnswer);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') checkAnswer(); });
+hintBtn.addEventListener('click', () => {
+  if (hintUsed || answered) return;
+  hintUsed = true;
+  hintArea.innerHTML = '提示：<span>' + questionOrder[current].hint + '</span>';
+  hintBtn.textContent = '提示已使用';
+  hintBtn.disabled = true;
+});
+document.getElementById('restart-btn').addEventListener('click', () => {
+  shuffle(questionOrder);
+  current = 0; score = 0;
+  endScreen.style.display = 'none';
+  gameDiv.style.display = 'block';
+  loadQuestion();
+});
+
+loadQuestion();
+</script>
+</body>
+</html>
